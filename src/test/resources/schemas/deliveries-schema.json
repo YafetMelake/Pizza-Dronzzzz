@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Deliveries Output Schema",
+  "description": "Schema for validating deliveries-YYYY-MM-DD.json output files",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["orderNo", "orderStatus", "orderValidationCode", "costInPence"],
+    "properties": {
+      "orderNo": {
+        "type": "string",
+        "pattern": "^[A-Fa-f0-9]{8}$",
+        "description": "8-character hexadecimal order number"
+      },
+      "orderStatus": {
+        "type": "string",
+        "enum": ["DELIVERED", "INVALID", "VALID_BUT_NOT_DELIVERED"],
+        "description": "Final status of the order"
+      },
+      "orderValidationCode": {
+        "type": "string",
+        "enum": [
+          "NO_ERROR",
+          "CARD_NUMBER_INVALID",
+          "EXPIRY_DATE_INVALID",
+          "CVV_INVALID",
+          "TOTAL_INCORRECT",
+          "PIZZA_NOT_DEFINED",
+          "MAX_PIZZA_COUNT_EXCEEDED",
+          "PIZZA_FROM_MULTIPLE_RESTAURANTS",
+          "RESTAURANT_CLOSED"
+        ],
+        "description": "Validation code for the order"
+      },
+      "costInPence": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Total cost in pence including delivery charge"
+      }
+    },
+    "additionalProperties": false
+  }
+}

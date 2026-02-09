@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Flightpath Output Schema",
+  "description": "Schema for validating flightpath-YYYY-MM-DD.json output files",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["orderNo", "fromLongitude", "fromLatitude", "angle", "toLongitude", "toLatitude"],
+    "properties": {
+      "orderNo": {
+        "type": "string",
+        "pattern": "^[A-Fa-f0-9]{8}$",
+        "description": "8-character hexadecimal order number"
+      },
+      "fromLongitude": {
+        "type": "number",
+        "minimum": -180,
+        "maximum": 180,
+        "description": "Starting longitude of the move"
+      },
+      "fromLatitude": {
+        "type": "number",
+        "minimum": -90,
+        "maximum": 90,
+        "description": "Starting latitude of the move"
+      },
+      "angle": {
+        "type": "number",
+        "description": "Compass angle of the move (0, 22.5, 45, ... 337.5) or 999 for hover"
+      },
+      "toLongitude": {
+        "type": "number",
+        "minimum": -180,
+        "maximum": 180,
+        "description": "Ending longitude of the move"
+      },
+      "toLatitude": {
+        "type": "number",
+        "minimum": -90,
+        "maximum": 90,
+        "description": "Ending latitude of the move"
+      }
+    },
+    "additionalProperties": false
+  }
+}

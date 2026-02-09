@@ -1,0 +1,328 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>uk.ac.ed.inf</groupId>
+  <artifactId>PizzaDronz</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+
+  <name>PizzaDronz</name>
+  <url>http://maven.apache.org</url>
+  <properties>
+    <maven.compiler.source>18</maven.compiler.source>
+    <maven.compiler.target>18</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.version>5.10.1</junit.version>
+    <mockito.version>5.8.0</mockito.version>
+  </properties>
+
+  <dependencies>
+    <!-- JUnit 5 -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- JUnit 5 Parameterized Tests -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-params</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- JUnit Vintage Engine for backward compatibility with JUnit 4 -->
+    <dependency>
+      <groupId>org.junit.vintage</groupId>
+      <artifactId>junit-vintage-engine</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- JUnit 4 (retained for existing tests during migration) -->
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>4.13.2</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- AssertJ for fluent assertions -->
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>3.24.2</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Mockito -->
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-junit-jupiter</artifactId>
+      <version>${mockito.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- WireMock for REST API mocking -->
+    <dependency>
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock</artifactId>
+      <version>3.3.1</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- jqwik for property-based testing -->
+    <dependency>
+      <groupId>net.jqwik</groupId>
+      <artifactId>jqwik</artifactId>
+      <version>1.8.2</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- JSON Schema Validator -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>1.0.87</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- SLF4J/Logback for logging/instrumentation -->
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>1.4.14</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.15.2</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.fasterxml.jackson.datatype</groupId>
+      <artifactId>jackson-datatype-jsr310</artifactId>
+      <version>2.15.2</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.json</groupId>
+      <artifactId>json</artifactId>
+      <version>20231013</version>
+    </dependency>
+
+    <dependency>
+      <groupId>de.grundid.opendatalab</groupId>
+      <artifactId>geojson-jackson</artifactId>
+      <version>1.8</version>
+    </dependency>
+
+    <!-- Spring Boot for existing com.pizzadronz package -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+      <version>3.2.1</version>
+    </dependency>
+
+    <!-- Spring Boot Test for testing REST controllers -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <version>3.2.1</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>uk.ac.ed.inf.ilp</groupId>
+      <artifactId>IlpDataObjects</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+      <scope>compile</scope>
+<!--            <systemPath>${project.basedir}/IlpDataObjects.jar</systemPath>-->
+    </dependency>
+
+
+  </dependencies>
+
+<build>
+<plugins>
+  <!-- Maven Surefire Plugin for unit tests -->
+  <plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-surefire-plugin</artifactId>
+    <version>3.2.2</version>
+    <configuration>
+      <!-- Increase heap size for tests to avoid OutOfMemoryError -->
+      <argLine>@{argLine} -Xmx1024m -Xms256m</argLine>
+      <includes>
+        <include>**/*Test.java</include>
+        <include>**/*Tests.java</include>
+      </includes>
+      <excludes>
+        <exclude>**/*IT.java</exclude>
+        <exclude>**/*IntegrationTest.java</exclude>
+      </excludes>
+    </configuration>
+  </plugin>
+
+  <!-- Maven Failsafe Plugin for integration tests -->
+  <plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-failsafe-plugin</artifactId>
+    <version>3.2.2</version>
+    <executions>
+      <execution>
+        <goals>
+          <goal>integration-test</goal>
+          <goal>verify</goal>
+        </goals>
+      </execution>
+    </executions>
+    <configuration>
+      <includes>
+        <include>**/*IT.java</include>
+        <include>**/*IntegrationTest.java</include>
+      </includes>
+    </configuration>
+  </plugin>
+
+  <!-- JaCoCo for code coverage -->
+  <plugin>
+    <groupId>org.jacoco</groupId>
+    <artifactId>jacoco-maven-plugin</artifactId>
+    <version>0.8.11</version>
+    <executions>
+      <execution>
+        <id>prepare-agent</id>
+        <goals>
+          <goal>prepare-agent</goal>
+        </goals>
+      </execution>
+      <execution>
+        <id>report</id>
+        <phase>test</phase>
+        <goals>
+          <goal>report</goal>
+        </goals>
+      </execution>
+      <execution>
+        <id>check</id>
+        <goals>
+          <goal>check</goal>
+        </goals>
+        <configuration>
+          <rules>
+            <rule>
+              <element>BUNDLE</element>
+              <limits>
+                <limit>
+                  <counter>LINE</counter>
+                  <value>COVEREDRATIO</value>
+                  <minimum>0.75</minimum>
+                </limit>
+              </limits>
+            </rule>
+          </rules>
+        </configuration>
+      </execution>
+    </executions>
+  </plugin>
+
+  <!-- PITest for mutation testing -->
+  <plugin>
+    <groupId>org.pitest</groupId>
+    <artifactId>pitest-maven</artifactId>
+    <version>1.15.3</version>
+    <dependencies>
+      <dependency>
+        <groupId>org.pitest</groupId>
+        <artifactId>pitest-junit5-plugin</artifactId>
+        <version>1.2.1</version>
+      </dependency>
+    </dependencies>
+    <configuration>
+      <targetClasses>
+        <param>uk.ac.ed.inf.*</param>
+      </targetClasses>
+      <targetTests>
+        <param>uk.ac.ed.inf.*</param>
+      </targetTests>
+      <mutators>
+        <mutator>STRONGER</mutator>
+      </mutators>
+      <outputFormats>
+        <outputFormat>HTML</outputFormat>
+        <outputFormat>XML</outputFormat>
+      </outputFormats>
+    </configuration>
+  </plugin>
+
+  <!-- SpotBugs for static analysis -->
+  <plugin>
+    <groupId>com.github.spotbugs</groupId>
+    <artifactId>spotbugs-maven-plugin</artifactId>
+    <version>4.8.2.0</version>
+  </plugin>
+  <plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-jar-plugin</artifactId>
+    <version>3.0.2</version>
+    <configuration>
+      <archive>
+        <manifest>
+          <addClasspath>true</addClasspath>
+          <mainClass>uk.ac.ed.inf.App</mainClass>
+        </manifest>
+      </archive>
+    </configuration>
+  </plugin>
+
+  <plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-shade-plugin</artifactId>
+    <version>3.4.1</version>
+    <executions>
+      <execution>
+        <phase>package</phase>
+        <goals>
+          <goal>shade</goal>
+        </goals>
+      </execution>
+    </executions>
+    <configuration>
+      <outputFile>${project.build.directory}/${project.artifactId}-${project.version}.jar</outputFile>
+    </configuration>
+  </plugin>
+  <!--            installing the maven install plugin-->
+  <plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-install-plugin</artifactId>
+    <version>3.1.0</version>
+    <executions>
+      <execution>
+        <phase>clean</phase>
+        <goals>
+          <goal>install-file</goal>
+        </goals>
+        <configuration>
+          <file>${project.basedir}/IlpDataObjects.jar</file>
+          <groupId>uk.ac.ed.inf.ilp</groupId>
+          <artifactId>IlpDataObjects</artifactId>
+          <version>1.0.0-SNAPSHOT</version>
+          <packaging>jar</packaging>
+        </configuration>
+      </execution>
+    </executions>
+  </plugin>
+</plugins>
+</build>
+        </project>

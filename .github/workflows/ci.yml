@@ -1,0 +1,309 @@
+name: PizzaDronz CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  JAVA_VERSION: '18'
+  MAVEN_OPTS: '-Xmx1024m'
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Build project
+      run: mvn compile -DskipTests
+
+    - name: Cache build
+      uses: actions/cache@v4
+      with:
+        path: target/classes
+        key: ${{ runner.os }}-build-${{ hashFiles('**/pom.xml') }}-${{ hashFiles('src/main/**') }}
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Run all unit tests
+      run: mvn test
+
+    - name: Generate test summary
+      if: always()
+      run: |
+        echo "## Unit Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        if [ -f target/surefire-reports/*.txt ]; then
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          cat target/surefire-reports/*.txt | head -100 >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+        fi
+
+    - name: Upload unit test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: unit-test-results
+        path: target/surefire-reports/
+
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Run integration tests
+      run: mvn failsafe:integration-test failsafe:verify
+
+    - name: Upload integration test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: integration-test-results
+        path: target/failsafe-reports/
+
+  code-coverage:
+    name: Code Coverage
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Run tests with coverage
+      run: mvn clean verify -DskipITs=false
+
+    - name: Generate JaCoCo report
+      run: mvn jacoco:report
+
+    - name: Generate coverage summary
+      if: always()
+      run: |
+        echo "## Code Coverage Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        if [ -f target/site/jacoco/jacoco.csv ]; then
+          echo "| Metric | Covered | Total | Percentage |" >> $GITHUB_STEP_SUMMARY
+          echo "|--------|---------|-------|------------|" >> $GITHUB_STEP_SUMMARY
+          awk -F',' 'NR>1 {missed+=$4; covered+=$5; lmissed+=$8; lcovered+=$9} END {
+            printf "| Instructions | %d | %d | %.1f%% |\n", covered, covered+missed, covered/(covered+missed)*100;
+            printf "| Lines | %d | %d | %.1f%% |\n", lcovered, lcovered+lmissed, lcovered/(lcovered+lmissed)*100
+          }' target/site/jacoco/jacoco.csv >> $GITHUB_STEP_SUMMARY
+        fi
+
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report
+        path: target/site/jacoco/
+
+    - name: Check coverage threshold (75% instruction coverage)
+      run: |
+        COVERAGE=$(awk -F',' 'NR>1 {missed+=$4; covered+=$5} END {printf "%.0f", covered/(covered+missed)*100}' target/site/jacoco/jacoco.csv)
+        echo "Instruction Coverage: ${COVERAGE}%"
+        if [ "$COVERAGE" -lt 75 ]; then
+          echo "::warning::Coverage ${COVERAGE}% is below 75% target"
+        else
+          echo "::notice::Coverage ${COVERAGE}% meets 75% target"
+        fi
+
+  mutation-testing:
+    name: Mutation Testing
+    runs-on: ubuntu-latest
+    needs: [unit-tests]
+    timeout-minutes: 15
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Run PITest mutation testing
+      run: mvn org.pitest:pitest-maven:mutationCoverage
+      continue-on-error: true
+
+    - name: Generate mutation summary
+      if: always()
+      run: |
+        echo "## Mutation Testing Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        if [ -d target/pit-reports ]; then
+          echo "PITest mutation testing completed. Download the artifact for detailed results." >> $GITHUB_STEP_SUMMARY
+        fi
+
+    - name: Upload PITest report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: mutation-testing-report
+        path: target/pit-reports/
+
+  static-analysis:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Run SpotBugs analysis
+      run: mvn spotbugs:spotbugs
+      continue-on-error: true
+
+    - name: Generate SpotBugs summary
+      if: always()
+      run: |
+        echo "## Static Analysis Summary (SpotBugs)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        if [ -f target/spotbugsXml.xml ]; then
+          BUGS=$(grep -c "<BugInstance" target/spotbugsXml.xml || echo "0")
+          echo "Total bugs found: $BUGS" >> $GITHUB_STEP_SUMMARY
+        fi
+
+    - name: Upload SpotBugs report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: spotbugs-report
+        path: target/spotbugsXml.xml
+
+  build-jar:
+    name: Build JAR
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK ${{ env.JAVA_VERSION }}
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local JAR dependency
+      run: mvn install:install-file -Dfile=IlpDataObjects.jar -DgroupId=uk.ac.ed.inf.ilp -DartifactId=IlpDataObjects -Dversion=1.0.0-SNAPSHOT -Dpackaging=jar
+
+    - name: Build uber JAR
+      run: mvn package -DskipTests
+
+    - name: Upload JAR artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: pizzadronz-jar
+        path: target/PizzaDronz-1.0-SNAPSHOT.jar
+
+  all-tests-report:
+    name: All Tests Summary
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests, code-coverage, mutation-testing, static-analysis, build-jar]
+    if: always()
+
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: test-reports
+
+    - name: Create final summary
+      run: |
+        echo "# PizzaDronz CI/CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "## Pipeline Status" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Build | ${{ needs.build.result == 'success' && 'Passed' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Unit Tests | ${{ needs.unit-tests.result == 'success' && 'Passed' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Integration Tests | ${{ needs.integration-tests.result == 'success' && 'Passed' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Code Coverage | ${{ needs.code-coverage.result == 'success' && 'Passed' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Mutation Testing | ${{ needs.mutation-testing.result == 'success' && 'Passed' || 'Check Report' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Static Analysis | ${{ needs.static-analysis.result == 'success' && 'Passed' || 'Check Report' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Build JAR | ${{ needs.build-jar.result == 'success' && 'Passed' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "## Artifacts Generated" >> $GITHUB_STEP_SUMMARY
+        echo "- Unit Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "- Integration Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "- Code Coverage Report (JaCoCo)" >> $GITHUB_STEP_SUMMARY
+        echo "- Mutation Testing Report (PITest)" >> $GITHUB_STEP_SUMMARY
+        echo "- Static Analysis Report (SpotBugs)" >> $GITHUB_STEP_SUMMARY
+        echo "- PizzaDronz JAR" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "Download artifacts from the **Actions** tab for detailed reports." >> $GITHUB_STEP_SUMMARY

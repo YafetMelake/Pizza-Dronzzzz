@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Drone GeoJSON Output Schema",
+  "description": "Schema for validating drone-YYYY-MM-DD.geojson output files",
+  "type": "object",
+  "required": ["type", "features"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["FeatureCollection"],
+      "description": "GeoJSON type, must be FeatureCollection"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "geometry", "properties"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["Feature"],
+            "description": "GeoJSON Feature type"
+          },
+          "geometry": {
+            "type": "object",
+            "required": ["type", "coordinates"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["LineString"],
+                "description": "Geometry type for drone path"
+              },
+              "coordinates": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Coordinate pair [longitude, latitude]"
+                },
+                "minItems": 1,
+                "description": "Array of coordinate pairs representing the path"
+              }
+            }
+          },
+          "properties": {
+            "type": ["object", "null"],
+            "description": "Optional properties for the feature"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+jdk-18.0.1.1_linux-x64_bin.tar.gz
+# Maven
+/target/
+*.class
